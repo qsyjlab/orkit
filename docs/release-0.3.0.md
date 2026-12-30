@@ -166,8 +166,8 @@
 
 **已完成**：
 
-- **公开仓库清理与历史重置**：删除内部迁移/历史清单文档，清除文档、示例、源码注释与测试中的内部项目引用并改用通用示例名称；公开分支与 tag 历史重置为干净的发布历史（原历史仅保存在本地备份 bundle，不推送）；旧 Release 与 Actions 运行记录删除并重建。远端 `LICENSE` 使用本仓库自身的 MIT LICENSE（`Copyright (c) 2026 orkit contributors`）。
-- **GitHub 仓库**：原仓库 `qsyjlab/orkit` 为 SHA-256 空仓库（仅自动生成 LICENSE）；新建 SHA-1 仓库 `qsyjlab/orkit` 并推送 `main`、`feat/0.3.0` 与预发布 tag `v0.3.0-beta.1`；旧仓库改名为 `qsyjlab/orkit-sha256-backup` 并归档（仅含 GitHub 自动生成的 LICENSE；当前凭据缺少 `delete_repo` scope，DELETE API 返回 403，可在 GitHub 网页删除）。
+- **公开仓库清理与历史重置**：删除内部迁移/历史清单文档，清除文档、示例、源码注释与测试中的内部项目引用并改用通用示例名称；公开分支与 tag 重置为单一干净初始提交 `b0fe4be`。因 force-push 后 GitHub 仍可按 SHA 访问旧提交（旧对象缓存），进一步把旧仓库转为私有归档，并新建公开仓库推送干净历史；旧 Release 与旧 Actions 运行记录已删除。原历史仅保存在本地备份 bundle，不推送。远端 `LICENSE` 使用本仓库自身的 MIT LICENSE（`Copyright (c) 2026 orkit contributors`）。
+- **GitHub 仓库**：原 SHA-256 空仓库改名为 `qsyjlab/orkit-sha256-backup` 并归档（仅含 GitHub 自动生成的 LICENSE；当前凭据缺少 `delete_repo` scope，DELETE API 返回 403，可在 GitHub 网页删除）；旧历史仓库转为私有归档 `qsyjlab/orkit-private-archive-20261230`（private + archived，待手动删除）；公开仓库为新建的 SHA-1 仓库 `qsyjlab/orkit`，推送 `main`、`feat/0.3.0` 与预发布 tag `v0.3.0-beta.1`（均指向 `b0fe4be`）。
 - **包元数据**：`packages/orkit/package.json` 新增 `author` / `repository`（`git+https://github.com/qsyjlab/orkit.git`，directory `packages/orkit`）/ `homepage` / `bugs`；移除 pnpm 专有的 `publishConfig.directory`（保留 `access: public`）。`scripts/build-publish.mjs` 将新增字段复制进 `publish/package.json`。
 - **干净 checkout 可安装**：移除 `publishConfig.directory` 后，示例 workspace 依赖从 `packages/orkit/publish` 链回 `packages/orkit` 源码包，`pnpm install --frozen-lockfile` 在未构建 `publish/` 的干净 checkout 上可用；`pnpm-lock.yaml` 已刷新。外部 `file:` 消费者仍指向 `packages/orkit/publish`。
 - **本地 tarball**：根脚本 `pnpm pack:tarball` 与 `scripts/pack-tarball.mjs` 生成 `dist-package/orkit-0.3.0-beta.1.tgz`（90 文件）与 `SHA256SUMS.txt`（已 gitignore）；`pnpm publish:dry` 为 `npm publish ./packages/orkit/publish --dry-run --access public`。
@@ -180,8 +180,11 @@
 
 **验证（GitHub）**：
 
-- 公开历史重置后通过 `workflow_dispatch` 重新触发：CI（Node 22.12.0 / 24.x）通过；`Release package` 在 `main`（artifact）与 `v0.3.0-beta.1`（GitHub Release）通过。具体 run 与资产校验记录见 Actions 页与 Release 页。
-- 因当前未配置 `NPM_TOKEN`，tag 运行中的 npm 发布步骤按设计跳过并在 job summary 记录，工作流仍成功；真实 `npm publish` 尚未执行。
-- **触发方式说明**：本次会话中 push 未自动产生 GitHub Actions 运行记录（GitHub 后端未投递 push 触发；工作流经 `actionlint` 校验无错误，`workflow_dispatch` 正常），因此以 `workflow_dispatch` 指定 ref 手动触发验证。后续若 push/tag 未自动触发，可在 Actions 页面 Run workflow 并选择对应 ref 手动补跑。
+- **CI**：run [`52674136488`](https://github.com/qsyjlab/orkit/actions/runs/52674136488) 成功；`Test (Node 22.12.0)` 与 `Test (Node 24.x)` 两个 job 全部步骤通过。
+- **Release package（main）**：run [`52674141042`](https://github.com/qsyjlab/orkit/actions/runs/52674141042) 成功，上传 Actions artifact `orkit-0.3.0-beta.1`（127531 字节 zip，含 `.tgz` 与 `SHA256SUMS.txt`）；npm 发布步骤因未配置 `NPM_TOKEN` 跳过（记录在 job summary）。
+- **Release package（tag）**：run [`52674145451`](https://github.com/qsyjlab/orkit/actions/runs/52674145451) 成功；创建预发布 Release [`v0.3.0-beta.1`](https://github.com/qsyjlab/orkit/releases/tag/v0.3.0-beta.1)（id `503392393`，`prerelease: true`，published `2026-12-30T03:51:00Z`），资产 `orkit-0.3.0-beta.1.tgz`（127134 字节，SHA-256 `2ba7ae257f209f4cbe2d823395199f9e7a2ada3f22ced4a0da739d957e8e798b`）与 `SHA256SUMS.txt`。公网下载 `.tgz` 后校验通过，且与本地 `dist-package/orkit-0.3.0-beta.1.tgz` 逐字节一致。
+- **npm 条件发布**：tag 运行日志确认输出「NPM_TOKEN 未配置：跳过 npm 发布，仅保留 GitHub Release tarball。」，工作流仍成功；真实 `npm publish` 尚未执行（本地 `pnpm publish:dry` 通过）。
+- **公开访问检查**：新公开仓库仅 1 个提交（`b0fe4be`）；旧提交/旧 raw 文件在公开仓库 URL 下不可访问；旧历史仓库 `qsyjlab/orkit-private-archive-20261230` 为私有归档（网页/raw 返回 404）。
+- **触发方式说明**：本次会话中 push 未自动产生 GitHub Actions 运行记录（GitHub 后端未投递 push 触发；两个 workflow 经 `actionlint` 校验无错误，`workflow_dispatch` 正常），因此以 `workflow_dispatch` 指定 ref 手动触发验证。后续若 push/tag 未自动触发，可在 Actions 页面 Run workflow 并选择对应 ref 手动补跑。
 
-**未做/限制**：未发布到 npm（当前未配置 `NPM_TOKEN`；配置对 `orkit` 有发布权限的 token 后，重跑 tag 的 `Release package` 即自动发布）；未配置 provenance；未处理 npm 页面/README 展示；Node 24 仅经 CI 验证（本地为 22.12）；`qsyjlab/orkit-sha256-backup` 归档仓库待有 `delete_repo` 权限时手动删除；公开历史重置后，旧 commit/tag 对象若被 GitHub 缓存需等待 GC 或由 GitHub Support 处理。
+**未做/限制**：未发布到 npm（当前未配置 `NPM_TOKEN`；配置对 `orkit` 有发布权限的 token 后，重跑 tag 的 `Release package` 即自动发布）；未配置 provenance；未处理 npm 页面/README 展示；Node 24 仅经 CI 验证（本地为 22.12）；`qsyjlab/orkit-sha256-backup` 与私有归档 `qsyjlab/orkit-private-archive-20261230` 待有 `delete_repo` 权限时手动删除；旧历史备份仅保存在本地。
