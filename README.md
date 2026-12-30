@@ -13,7 +13,7 @@
 - 验证对象：`blog-platform` 已迁 v1 并完成全链路回归。详见 [验证对象](#验证对象)。
 - 2026-12-30：项目更名为 **Orkit**（原 devkit）；包名 `orkit`、CLI `orkit`、配置 `orkit.config.ts`、状态目录 `.orkit/`、环境变量 `ORKIT_*`、helper `orkit/dev`；测试仍 105/105、publish dist 62 项。详见 [migrations/rename-orkit.md](docs/migrations/rename-orkit.md)。
 - 2026-12-30 发布准备：移除 `publishConfig.directory`（干净 checkout 可直接 `pnpm install`）；发布清单补齐 `repository` / `homepage` / `bugs` / `author`；新增 `ci.yml`（Node 22.12 / 24）与 `package.yml`（tarball artifact + tag Release，tag 时按 `NPM_TOKEN` 条件自动发布 npm）；本地 `pnpm pack:tarball` → `dist-package/orkit-0.3.0-beta.1.tgz` + `SHA256SUMS.txt`。
-- 下一步：2026-12-28 增量已完成：仅打包默认并入 `release/packages/<releaseId>/`（`release.packOutDir` 默认 `<outDir>/packages`，正式发布清空 `release/` 时保留）、`release.artifacts[].to` 路径模板、`release.hooks.afterPack`/`afterRelease` 产物钩子（`pnpm test` **105/105**，publish dist **62 项**；见 [CHANGELOG](CHANGELOG.md) 与 [user-guide](docs/user-guide.md) §5.11「自定义产物」）。**0.3.0 功能范围已收尾**；GitHub tarball 分发已就绪，npm 实际发布待配置 `NPM_TOKEN` 后手动触发；之后是 Phase 1（任务缓存、`--affected`、`cache gc`）与 `deploy` / `rollback` 等，范围见 [docs/release-0.3.0.md](docs/release-0.3.0.md) §5。
+- 下一步：2026-12-28 增量已完成：仅打包默认并入 `release/packages/<releaseId>/`（`release.packOutDir` 默认 `<outDir>/packages`，正式发布清空 `release/` 时保留）、`release.artifacts[].to` 路径模板、`release.hooks.afterPack`/`afterRelease` 产物钩子（`pnpm test` **105/105**，publish dist **62 项**；见 [CHANGELOG](CHANGELOG.md) 与 [user-guide](docs/user-guide.md) §5.11「自定义产物」）。**0.3.0 功能范围已收尾**；GitHub tarball 分发已就绪，npm 实际发布由 tag 的 `Release package` 按 `NPM_TOKEN` 条件自动执行（未配置则跳过；若 push 未触发 Actions 则手动选 tag 补跑）；之后是 Phase 1（任务缓存、`--affected`、`cache gc`）与 `deploy` / `rollback` 等，范围见 [docs/release-0.3.0.md](docs/release-0.3.0.md) §5。
 
 ## 这是什么 / 边界
 
