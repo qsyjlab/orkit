@@ -1,0 +1,6 @@
+.orkit/
+.output/
+release/
+release-dev/
+release-staging/
+release-canary/

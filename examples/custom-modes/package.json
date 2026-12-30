@@ -1,0 +1,19 @@
+{
+  "name": "orkit-example-custom-modes",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "orkit": "workspace:*"
+  },
+  "scripts": {
+    "plan": "orkit plan",
+    "build": "orkit build",
+    "build:staging": "orkit build --mode=staging",
+    "release": "orkit release --allow-dirty",
+    "release:staging": "orkit release --mode=staging --allow-dirty",
+    "release:canary": "orkit release --mode=canary --allow-dirty",
+    "status:staging": "orkit status --mode=staging",
+    "dev": "orkit dev"
+  }
+}

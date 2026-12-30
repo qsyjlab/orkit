@@ -1,0 +1,8 @@
+packages:
+  - packages/*
+  - examples/custom-modes
+  - examples/frameworks
+  - examples/micro-frontend
+  - examples/frameworks/*
+  - examples/single-repo
+  - examples/multi-repo

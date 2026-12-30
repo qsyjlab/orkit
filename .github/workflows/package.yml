@@ -1,0 +1,179 @@
+name: Release package
+
+# 每次 push main / 手动触发：构建并上传 orkit-<version>.tgz 作为 Actions artifact。
+# 推送 v* tag：额外校验 tag 与包版本一致，创建 GitHub Release（预发布版本自动标 prerelease）
+# 并上传 tarball 与 SHA256SUMS.txt。
+# 同时自动判断仓库是否配置了 NPM_TOKEN Secret：已配置则发布到 npm（版本已存在时跳过），
+# 未配置则跳过 npm 并在 job summary 中注明，不影响 tarball / Release。
+# 手动触发时也可指定 tag ref（例如 v0.3.0-beta.1）来补跑 Release 与 npm 发布。
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+concurrency:
+  group: package-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    name: Build tarball
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.2
+          run_install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.12.0'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test
+
+      - name: Build publish artifact
+        run: pnpm build:publish
+
+      - name: Self-check publish artifact
+        run: |
+          node packages/orkit/publish/bin/orkit.mjs --help > /dev/null
+          node -e "import('./packages/orkit/publish/dist/index.js').then(m => { if (typeof m.defineWorkspace !== 'function') process.exit(1) })"
+
+      - name: Pack tarball
+        run: pnpm pack:tarball
+
+      - name: Read package metadata
+        id: meta
+        run: |
+          VERSION=$(node -p "require('./packages/orkit/package.json').version")
+          TARBALL=$(basename "$(ls dist-package/*.tgz)")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tarball=$TARBALL" >> "$GITHUB_OUTPUT"
+
+      - name: Clean-install smoke test
+        env:
+          TARBALL: ${{ steps.meta.outputs.tarball }}
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          cd "$tmp"
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund "$GITHUB_WORKSPACE/dist-package/$TARBALL"
+          ./node_modules/.bin/orkit --help > /dev/null
+          node --input-type=module -e "import('orkit').then(m => { if (typeof m.defineWorkspace !== 'function') { console.error('missing defineWorkspace'); process.exit(1) } })"
+          node --input-type=module -e "import('orkit/dev').then(m => { if (typeof m.devPort !== 'function' || typeof m.createDevProxies !== 'function') { console.error('missing dev helper'); process.exit(1) } })"
+          mkdir -p smoke-workspace
+          cat > smoke-workspace/orkit.config.ts <<'EOF'
+          import { defineWorkspace } from 'orkit'
+          export default defineWorkspace({
+            schemaVersion: 1,
+            repos: { self: { path: '.' } },
+            projects: {
+              app: {
+                repo: 'self',
+                root: '.',
+                kind: 'script',
+                inputs: ['package.json'],
+                outputs: ['dist'],
+                tasks: { build: 'node -e "console.log(1)"' },
+              },
+            },
+          })
+          EOF
+          ./node_modules/.bin/orkit -C smoke-workspace plan > /dev/null
+          ./node_modules/.bin/orkit -C "$GITHUB_WORKSPACE/examples/micro-frontend" micro plan > /dev/null
+          echo "tarball clean-install smoke test OK"
+
+      - name: Upload tarball artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: orkit-${{ steps.meta.outputs.version }}
+          path: dist-package/
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Verify tag matches package version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          if [ "v${{ steps.meta.outputs.version }}" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::tag $GITHUB_REF_NAME 与 packages/orkit 版本 v${{ steps.meta.outputs.version }} 不一致"
+            exit 1
+          fi
+
+      - name: Publish GitHub Release assets
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          assets=(dist-package/*.tgz dist-package/SHA256SUMS.txt)
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "${assets[@]}" --clobber
+          else
+            prerelease=()
+            case "$VERSION" in
+              *-*) prerelease=(--prerelease) ;;
+            esac
+            gh release create "$GITHUB_REF_NAME" "${assets[@]}" \
+              --title "Orkit $GITHUB_REF_NAME" \
+              --generate-notes \
+              "${prerelease[@]}"
+          fi
+
+      - name: Publish to npm if NPM_TOKEN is configured
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${NPM_TOKEN:-}" ]; then
+            echo 'NPM_TOKEN 未配置：跳过 npm 发布，仅保留 GitHub Release tarball。'
+            {
+              echo '### npm publish skipped'
+              echo '仓库 Secrets 未配置 NPM_TOKEN；本次仅生成 GitHub Release tarball。'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          VERSION=$(node -p "require('./packages/orkit/publish/package.json').version")
+          if npm view "orkit@$VERSION" version --registry=https://registry.npmjs.org > /dev/null 2>&1; then
+            echo "orkit@$VERSION 已存在于 npm，跳过重复发布。"
+            {
+              echo '### npm publish skipped'
+              echo "orkit@$VERSION 已存在于 npm。"
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          NPMRC=$(mktemp)
+          trap 'rm -f "$NPMRC"' EXIT
+          chmod 600 "$NPMRC"
+          printf 'registry=https://registry.npmjs.org/\n//registry.npmjs.org/:_authToken=%s\n' "$NPM_TOKEN" > "$NPMRC"
+          echo "NPM_TOKEN 已配置：发布 orkit@$VERSION 到 npm..."
+          npm publish ./packages/orkit/publish --access public --userconfig "$NPMRC"
+          echo "npm publish 完成：orkit@$VERSION"
+          {
+            echo '### npm publish succeeded'
+            echo "orkit@$VERSION 已发布到 npm。"
+          } >> "$GITHUB_STEP_SUMMARY"

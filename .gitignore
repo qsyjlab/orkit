@@ -1,0 +1,10 @@
+node_modules/
+.orkit/
+release/
+release-dev/
+release-staging/
+release-canary/
+packages/orkit/dist/
+packages/orkit/publish/
+dist-package/
+.DS_Store

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "projects": {
+    "admin": "0.1.0",
+    "web": "0.1.0",
+    "server": "0.1.0"
+  }
+}

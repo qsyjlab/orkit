@@ -1,0 +1,13 @@
+{
+  "name": "orkit-example-micro-frontend",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "plan": "node ../../packages/orkit/bin/orkit.mjs plan",
+    "micro:plan": "node ../../packages/orkit/bin/orkit.mjs micro plan",
+    "dev": "node ../../packages/orkit/bin/orkit.mjs dev",
+    "doctor": "node ../../packages/orkit/bin/orkit.mjs doctor",
+    "status": "node ../../packages/orkit/bin/orkit.mjs status"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "name": "orkit-workspace",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.2",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "orkit": "node packages/orkit/bin/orkit.mjs",
+    "typecheck": "pnpm --filter ./packages/orkit run typecheck",
+    "test": "pnpm --filter ./packages/orkit run test",
+    "build:publish": "pnpm --filter ./packages/orkit run build:publish",
+    "pack:tarball": "pnpm run build:publish && node ./scripts/pack-tarball.mjs",
+    "publish:dry": "pnpm run build:publish && npm publish ./packages/orkit/publish --dry-run --access public",
+    "example:plan": "pnpm --filter orkit-example-custom-modes run plan",
+    "example:build:staging": "pnpm --filter orkit-example-custom-modes run build:staging",
+    "example:release:staging": "pnpm --filter orkit-example-custom-modes run release:staging",
+    "example:dev": "pnpm --filter orkit-example-custom-modes run dev",
+    "example:micro:plan": "pnpm --filter orkit-example-micro-frontend run micro:plan",
+    "example:micro:dev": "pnpm --filter orkit-example-micro-frontend run dev"
+  }
+}

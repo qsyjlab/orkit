@@ -1,0 +1,57 @@
+{
+  "name": "orkit",
+  "version": "0.3.0-beta.1",
+  "description": "Orkit — 开发编排套件：通用多仓 / 单仓工程生命周期编排工具",
+  "license": "MIT",
+  "author": "qsyj",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/qsyjlab/orkit.git",
+    "directory": "packages/orkit"
+  },
+  "homepage": "https://github.com/qsyjlab/orkit#readme",
+  "bugs": {
+    "url": "https://github.com/qsyjlab/orkit/issues"
+  },
+  "type": "module",
+  "private": false,
+  "bin": {
+    "orkit": "./bin/orkit.mjs"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./dev": "./src/dev-helper.ts"
+  },
+  "files": [
+    "dist",
+    "bin"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "keywords": [
+    "orkit",
+    "dev-orchestration",
+    "pipeline",
+    "monorepo",
+    "workspace",
+    "cli",
+    "orchestrator",
+    "release"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "orkit": "node ./bin/orkit.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --experimental-strip-types --disable-warning=ExperimentalWarning test/*.test.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "build:publish": "node ./scripts/build-publish.mjs",
+    "prepublishOnly": "node ./scripts/build-publish.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "typescript": "^5.9.3"
+  }
+}
