@@ -65,7 +65,9 @@
 
 ---
 
-## 5. 不放进 0.3.0（后置：0.4.0 / P1+）
+## 5. 不放进 0.3.0（历史后置清单）
+
+> **2026-12-30 重排**：后续优先级与待办已改为「本地开发优先」，见 [roadmap.md](roadmap.md)。本节保留 0.3.0 定版时的后置清单作为历史记录；新的里程碑为 M1 本地开发可靠性 → M2 快循环（任务缓存/`--affected` 等）→ M3 接入与平台 → M4/M5 运维与生态。
 
 - Phase 1：任务缓存、`--affected`、`cache gc`、任务级超时/重试
 - 部署执行器：`deploy`（static-nginx 同步/SSH、systemd-jar、docker-compose）、`rollback`
@@ -84,7 +86,7 @@
 | --- | --- | --- |
 | **0.3.0-beta.1**（可选，先试用） | R0 原生模型 + 端口重试 + P0-3 start/stop + P0-0 可安装（`npm publish ./publish` 或 tarball 分发）+ 必要文档；不含 snapshot release/nginx | ~4–5 人日后 |
 | **0.3.0** | 上述 + P0-4 snapshot + P0-5 nginx + P0-6 多语言回归 + 文档/CHANGELOG/License + CI | 累计 ~9–11 人日 |
-| **0.4.0** | Phase 1 缓存/affected、deploy/rollback、init/logs 等 | 后续排期 |
+| **后续（候选 0.4.0 起）** | M1 本地开发可靠性 → M2 快循环（缓存/`--affected`）→ M3 接入与平台 → M4/M5 运维与生态 | 见 [roadmap.md](roadmap.md) |
 
 ## 7. 已确认决策（2026-12-21）
 

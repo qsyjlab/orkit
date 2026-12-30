@@ -358,7 +358,7 @@ my-workspace/
 | 可观测性 | 结构化日志、`--json`、执行耗时、缓存命中率 | A/B | ◐ | ✅ 12 个已实现命令（含 `micro plan`）均支持 `--json`（人类日志走 stderr）、`-v/-q`、`--no-color`；任务耗时/退出码/日志路径落 `state/tasks/`；❌ 缓存命中率、结构化事件流、部署事件 |
 | 密钥处理 | 引用式密钥、日志脱敏、0600 env | A | ❌ | 仅校验 `env.secrets` 值的 `secret://` 前缀格式；不解析 provider、不注入、不脱敏、不生成 env 文件 |
 
-**0.3.0 不做（后置到 0.4.0 / Phase 1+，与 `release-0.3.0.md` §5 一致）：** 任务缓存、`--affected`、`--since`、`--concurrency`、`cache gc`、任务级重试/并发组、`deploy`/`rollback` 执行器、`init`/scaffold、`logs`、`repo sync`、`config explain`、`doctor` L2/L3、env profile 分层、`secret://` 解析、插件/适配器 SDK、外部任务引擎、远程缓存、k8s、Windows、多仓 clone/sync、npm 发布（P0-0 暂缓）。
+**0.3.0 不做（历史后置清单，与 `release-0.3.0.md` §5 一致；当前优先级见 [roadmap.md](roadmap.md)）：** 任务缓存、`--affected`、`--since`、`--concurrency`、`cache gc`、任务级重试/并发组、`deploy`/`rollback` 执行器、`init`/scaffold、`logs`、`repo sync`、`config explain`、`doctor` L2/L3、env profile 分层、`secret://` 解析、插件/适配器 SDK、外部任务引擎、远程缓存、k8s、Windows、多仓 clone/sync、npm 发布（P0-0 暂缓）。
 
 ## 4. 功能设计
 
@@ -1066,6 +1066,8 @@ interface LanguageAdapter {
 ---
 
 ## 6. 下一步计划
+
+> 2026-12-30：后续优先级已按「本地开发优先」重排为 [roadmap.md](roadmap.md) 的 M1–M5（M1 本地开发可靠性 → M2 快循环 → M3 接入与平台 → M4/M5 运维与生态）；下方阶段表与 0.3.0 工作包记录保留为原设计/验收历史。
 
 ### 6.1 分阶段落地（截至 2026-12-25）
 

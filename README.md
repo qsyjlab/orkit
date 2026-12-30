@@ -13,7 +13,7 @@
 - 验证对象：`blog-platform` 已迁 v1 并完成全链路回归。详见 [验证对象](#验证对象)。
 - 2026-12-30：项目更名为 **Orkit**（原 devkit）；包名 `orkit`、CLI `orkit`、配置 `orkit.config.ts`、状态目录 `.orkit/`、环境变量 `ORKIT_*`、helper `orkit/dev`；测试仍 105/105、publish dist 62 项。详见 [migrations/rename-orkit.md](docs/migrations/rename-orkit.md)。
 - 2026-12-30 发布准备：移除 `publishConfig.directory`（干净 checkout 可直接 `pnpm install`）；发布清单补齐 `repository` / `homepage` / `bugs` / `author`；新增 `ci.yml`（Node 22.12 / 24）与 `package.yml`（tarball artifact + tag Release，tag 时按 `NPM_TOKEN` 条件自动发布 npm）；本地 `pnpm pack:tarball` → `dist-package/orkit-0.3.0-beta.1.tgz` + `SHA256SUMS.txt`。
-- 下一步：2026-12-28 增量已完成：仅打包默认并入 `release/packages/<releaseId>/`（`release.packOutDir` 默认 `<outDir>/packages`，正式发布清空 `release/` 时保留）、`release.artifacts[].to` 路径模板、`release.hooks.afterPack`/`afterRelease` 产物钩子（`pnpm test` **105/105**，publish dist **62 项**；见 [CHANGELOG](CHANGELOG.md) 与 [user-guide](docs/user-guide.md) §5.11「自定义产物」）。**0.3.0 功能范围已收尾**；GitHub tarball 分发已就绪，npm 实际发布由 tag 的 `Release package` 按 `NPM_TOKEN` 条件自动执行（未配置则跳过；若 push 未触发 Actions 则手动选 tag 补跑）；之后是 Phase 1（任务缓存、`--affected`、`cache gc`）与 `deploy` / `rollback` 等，范围见 [docs/release-0.3.0.md](docs/release-0.3.0.md) §5。
+- 下一步：2026-12-28 增量已完成：仅打包默认并入 `release/packages/<releaseId>/`（`release.packOutDir` 默认 `<outDir>/packages`，正式发布清空 `release/` 时保留）、`release.artifacts[].to` 路径模板、`release.hooks.afterPack`/`afterRelease` 产物钩子（`pnpm test` **105/105**，publish dist **62 项**；见 [CHANGELOG](CHANGELOG.md) 与 [user-guide](docs/user-guide.md) §5.11「自定义产物」）。**0.3.0 功能范围已收尾**；GitHub tarball 分发已就绪，npm 实际发布由 tag 的 `Release package` 按 `NPM_TOKEN` 条件自动执行（未配置则跳过；若 push 未触发 Actions 则手动选 tag 补跑）；之后按「本地开发优先」推进：先做本地开发可靠性与快循环（任务缓存、`--affected` 等），再做接入/平台，`deploy` / `rollback` 等运维能力后置，见 [docs/roadmap.md](docs/roadmap.md)。
 
 ## 这是什么 / 边界
 
@@ -248,6 +248,7 @@ orkit doctor [--fix[=L1]] [--mode <name>]
 | 文档 | 内容 |
 | --- | --- |
 | [docs/user-guide.md](docs/user-guide.md) | 使用手册（**权威**）：安装、命令参考、配置字段、场景、退出码与已知限制 |
+| [docs/roadmap.md](docs/roadmap.md) | 后续路线图与待办清单（**本地开发优先**，2026-12-30 重排） |
 | [docs/release-0.3.0.md](docs/release-0.3.0.md) | 0.3.0 范围、工作包进度、已确认决策、发布门槛与后置项 |
 | [docs/requirements-baseline.md](docs/requirements-baseline.md) | 需求基线与 P0 验收基线（含各工作包与实测记录） |
 | [docs/decisions.md](docs/decisions.md) | 架构决策台账（ADR） |
@@ -270,6 +271,8 @@ orkit doctor [--fix[=L1]] [--mode <name>]
 - **maven-module、平台与多仓**：`dev` / `start` 默认 `spring-boot:run` 只适合单模块 Spring Boot，多模块聚合需用 `tasks.start` 覆盖（如 `java -jar`）；只配 `tasks.start` 时 `dev` 仍走默认 `spring-boot:run`（要改 dev 启动命令需 `tasks.dev`）；`install` 无默认（`skipped`，依赖由 build 触发下载）。Windows 未支持；多仓仅模板级验证（无 clone / sync，`managed: true` 只跳过目录存在性检查）；`multi-repo` 模板的 `versions.json` 键待修（见示例表）。
 - **`stop` 的身份校验**：依赖 `ps` 采样的 `lstart` / `command`；`ps` 不可用的受限环境降级为仅按 pid 存活判定；`--force` 跳过身份校验且不执行 `tasks.stop`；端口归属未单独校验；正在 `dev` 会话中的实例 `stop` 报 `skipped`、`start` 报 `already-running`（`--force` 也不抢占）。
 - **发布 / 部署侧**：`orkit nginx` 只生成配置，不同步服务器、不 `nginx -t` / reload、不部署；blog-platform 未重跑 `install`、未单独跑 `restart`。
+
+> 上述限制按当前版本记录；下一步优先级与排期见 [docs/roadmap.md](docs/roadmap.md)（M1 本地开发可靠性 → M2 快循环 → M3 接入与平台 → M4/M5 运维与生态）。
 
 ## 贡献 / 本地开发
 

@@ -1406,6 +1406,8 @@ diff <(tail -n +4 /tmp/micro.nginx.conf) <(tail -n +4 /tmp/web-workspace.nginx.c
 
 ## 9. 已知限制与常见问题
 
+> 后续计划与优先级见 [roadmap.md](roadmap.md)；本章记录当前版本的实现边界。
+
 ### 9.1 尚未实现（会报错或静默无效）
 
 | 项 | 现状 |

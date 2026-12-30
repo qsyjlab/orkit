@@ -1,6 +1,6 @@
 # orkit · 任务图与缓存（v1）
 
-> ⚠️ **状态横幅（2026-12-25）：本文是 Phase 1 任务缓存 / 增量调度的设计稿，截至 `0.3.0-beta.1` 尚未实现。** 当前 `build` 每次全量执行（无缓存），`plan` 的 `CACHE` 列恒为 `unknown`，`--affected` / `--since` 未实现（`plan` 直接报错），也没有 `cache gc`；`tasks.*.cache` / `retry` / `concurrencyGroup` / `inputs` / `outputs` 仅解析、不生效。以下正文保留为 Phase 1 的设计依据，**不代表已交付能力**；当前可用行为以 [user-guide.md](user-guide.md) 为准。
+> ⚠️ **状态横幅（2026-12-25，2026-12-30 优先级更新）：本文是 Phase 1 任务缓存 / 增量调度的设计稿，截至 `0.3.0-beta.1` 尚未实现。** 当前 `build` 每次全量执行（无缓存），`plan` 的 `CACHE` 列恒为 `unknown`，`--affected` / `--since` 未实现（`plan` 直接报错），也没有 `cache gc`；`tasks.*.cache` / `retry` / `concurrencyGroup` / `inputs` / `outputs` 仅解析、不生效。以下正文保留为 Phase 1 的设计依据，**不代表已交付能力**；当前可用行为以 [user-guide.md](user-guide.md) 为准；实施优先级见 [roadmap.md](roadmap.md) M2「快循环」。
 >
 > 状态：Phase 1 设计稿（未实现，见上方横幅）\
 > 日期：2026-11-20  
