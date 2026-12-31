@@ -2,18 +2,9 @@
 
 **Orkit**（原 devkit）— 开发编排套件（Orchestration Kit）：通用工作区生命周期编排器：用一份 `orkit.config.ts` 描述多仓 / 单仓、多语言（Vite、Maven、Node、任意脚本）与微前端（基座 + 微应用）工程，统一完成安装、构建、开发启停、发布归档与 nginx 配置生成。npm 包名 `orkit`，提供 `orkit` CLI 以及 `orkit`、`orkit/dev` 两个 helper 子路径。GitHub 仓库：[qsyjlab/orkit](https://github.com/qsyjlab/orkit)。
 
-> **名称说明**：项目原名 **devkit**，自 2026-12-30 起更名为 **Orkit**（`Orchestration Kit`，开发编排套件）。npm 上的 `devkit` 是无关的 HTML5 游戏平台；`micro-devkit` 是另一个参考项目，不属于 Orkit。包名/CLI/配置/状态目录/环境变量的对应关系见 [docs/migrations/rename-orkit.md](docs/migrations/rename-orkit.md)。
+> **名称说明**：项目原名 **devkit**，现更名为 **Orkit**（`Orchestration Kit`，开发编排套件）。npm 上的 `devkit` 是无关的 HTML5 游戏平台；`micro-devkit` 是另一个参考项目，不属于 Orkit。包名/CLI/配置/状态目录/环境变量的对应关系见 [docs/migrations/rename-orkit.md](docs/migrations/rename-orkit.md)。
 >
-> 新手请先读 **[docs/user-guide.md](docs/user-guide.md)**——当前可用版的权威使用手册，含完整命令参考、配置字段、场景与已知限制。本文只做概览与入门。
-
-## 当前状态（2026-12-30）
-
-- 版本 **`0.3.0-beta.1`**，主分支 `main`（原开发分支 `feat/0.3.0` 保留）；**尚未发布到 npm**；GitHub 预发布 [`v0.3.0-beta.1`](https://github.com/qsyjlab/orkit/releases/tag/v0.3.0-beta.1) 提供 tarball 下载；npm 发布采用条件判断：推送 `v*` tag 时若仓库配置了 `NPM_TOKEN` Secret 且该版本尚未发布，则在 Release 后自动执行 `npm publish`，未配置则跳过（当前未配置，因此尚未发布 npm）；GitHub Actions CI（Node 22.12 / 24）与 tarball 打包已实测通过。`pnpm test` **105/105**、`pnpm typecheck` 通过、`pnpm build:publish` → publish dist **62 项**；时间戳统一为本地可读时间 `YYYY-MM-DD HH:mm:ss`（如 `2026-12-25 14:49:47`），`status` 的 LAST BUILD 显示本地时间 + 相对时间（如 `2026-12-25 15:26:32（刚刚） succeeded`）并注明本地时区；`packages/orkit/src/**/*.ts` 是唯一实现，Node 直接运行源码，仅发布时用 tsc 生成 `dist/`。
-- 已实现命令：`plan`、`install`、`build`、`dev`、`start`、`stop`、`restart`、`status`、`micro plan`、`nginx`、`release`（`project` + `snapshot` 双策略；TTY 交互选版本；`snapshot --bump`；`--pack-only` 仅打包；`to` 路径模板与 `release.hooks` 产物钩子）、`doctor`。R0 原生微前端模型、后台常驻生命周期、snapshot 发布、nginx 配置生成、多语言适配（P0-6）、P0-7 文档收尾与 `release` 交互/仅打包增量（`a1e29b8`）均已完成。
-- 验证对象：`blog-platform` 已迁 v1 并完成全链路回归。详见 [验证对象](#验证对象)。
-- 2026-12-30：项目更名为 **Orkit**（原 devkit）；包名 `orkit`、CLI `orkit`、配置 `orkit.config.ts`、状态目录 `.orkit/`、环境变量 `ORKIT_*`、helper `orkit/dev`；测试仍 105/105、publish dist 62 项。详见 [migrations/rename-orkit.md](docs/migrations/rename-orkit.md)。
-- 2026-12-30 发布准备：移除 `publishConfig.directory`（干净 checkout 可直接 `pnpm install`）；发布清单补齐 `repository` / `homepage` / `bugs` / `author`；新增 `ci.yml`（Node 22.12 / 24）与 `package.yml`（tarball artifact + tag Release，tag 时按 `NPM_TOKEN` 条件自动发布 npm）；本地 `pnpm pack:tarball` → `dist-package/orkit-0.3.0-beta.1.tgz` + `SHA256SUMS.txt`。
-- 下一步：2026-12-28 增量已完成：仅打包默认并入 `release/packages/<releaseId>/`（`release.packOutDir` 默认 `<outDir>/packages`，正式发布清空 `release/` 时保留）、`release.artifacts[].to` 路径模板、`release.hooks.afterPack`/`afterRelease` 产物钩子（`pnpm test` **105/105**，publish dist **62 项**；见 [CHANGELOG](CHANGELOG.md) 与 [user-guide](docs/user-guide.md) §5.11「自定义产物」）。**0.3.0 功能范围已收尾**；GitHub tarball 分发已就绪，npm 实际发布由 tag 的 `Release package` 按 `NPM_TOKEN` 条件自动执行（未配置则跳过；若 push 未触发 Actions 则手动选 tag 补跑）；之后按「本地开发优先」推进：先做本地开发可靠性与快循环（任务缓存、`--affected` 等），再做接入/平台，`deploy` / `rollback` 等运维能力后置，见 [docs/roadmap.md](docs/roadmap.md)。
+> 新手请先读 **[docs/user-guide.md](docs/user-guide.md)**——权威使用手册，含完整命令参考、配置字段、场景与已知限制。本文只做概览与入门。
 
 ## 这是什么 / 边界
 
@@ -27,7 +18,7 @@
 - **原生微前端 dev**：启动前一次性统一预分配端口——`fixed`（被占直接失败，不重试）、`preferred`（首选空闲即保留；被占从首选向上顺延 ≤ +100，不挤占其他工程首选）、`range`（区间首个空闲，耗尽报 `PORT_EXHAUSTED`）；向全部 runtime 子进程注入 `PORT` / `ORKIT_PORT` / `ORKIT_SERVICES`（及 `ORKIT_MODE` / `ORKIT_PROFILE` / `ORKIT_PROJECT`）。分配后被外部进程抢占会重新分配并重启非 `fixed` 工程（`--port-retries`，默认 3，0–20，0 关闭）；`dev` 会话锁 `.orkit/locks/dev.lock`。`orkit/dev` helper 导出 `devPort`、`devServices`、`devService`、`createDevProxies`、`isOrkitDev`、`parseDevServices`；`micro plan` 只读输出 `PLANNED / LIVE / ENTRY`（仅原生配置）。
 - **前台 dev / 后台 start · stop · restart**：`dev` 是前台会话（聚合日志、健康门禁、Ctrl+C 整组停止，退出码 130）；`start` detached 启动、健康门禁通过后返回、日志写 `.orkit/logs/start/`（实例 `source: 'start'`，支持 `--skip-build` / `--force`，幂等）；`stop` 做身份校验（pid 存活 + `ps lstart` + `ps command`）后 SIGTERM → 6s → SIGKILL，可先执行 `tasks.stop`，**只停后台实例，不碰 `dev` 会话与外部进程**（`--force` 跳过身份校验）；`restart` = `stop` + `start`。
 - **双发布策略**：`project`（默认）逐工程版本化，版本来自 `release.version` > `versions.json` > Node 工程 `package.json.version`，产物落 `<outDir>/<project>/<version>/` + `SHA256SUMS` + `current`，写 `manifest.json` + `history/` + 发布状态，支持 `flat` / `versioned` 与 `--bump`。`snapshot` 以根 `package.json.releases` 为版本源，`release.module` 映射模块键、`release.artifacts` 声明产物来源；按版本 diff 发布（`--force` / `--project` / dev 全量），每次清空重建 `outDir`（非空需 `--yes`），产出 `<to>/<version>` + `current`、`release-info.json`、`manifest.json`（`strategy: 'snapshot'`）、`history/` 与发布状态；`dev` 版本目录恒为 `dev` 且不写 history / 状态。`snapshot` 支持 `--bump`（改写根 `releases[module]`，不自动 commit；bump 后全量发布参与工程）。**交互式版本选择（逐模块）**：真实 TTY 下 `orkit release` 先显示各模块当前版本与升级预览，弹出顶层菜单（`1) 逐模块选择…` 默认高亮 / `2–4) 全部模块统一 patch|minor|major` / `5) 不升版本` / `6) 仅打包` / `7) 取消发布`）；选 1 进入逐模块矩阵——`↑`/`↓` 选模块、`1`/`2`/`3` 设 patch/minor/major、`0` 不升、`Enter` 确认，**每个模块可独立设级别**（只升被选模块并只发它们）；`--json`/CI/非 TTY/`--no-prompt` 不提示；snapshot 非空 `outDir` 的清空确认在 TTY 下为 `[y/N]`（回车默认 No），取消退出 **130**（`RELEASE_CANCELLED`）。**仅打包**：`orkit release --pack-only`（或交互顶层选 6 / 矩阵 `p`）不读/写版本、不改 `current`、不写 state/history/release-info，只构建并 flat 输出到 `release/packages/<releaseId>/`（`--pack-dir` 可改，带 `packOnly:true` 的 manifest）。
-- **统一发布根与自定义产物（2026-12-28）**：正式发布与仅打包共用 `release/` 根——`release/` 下为 `web/`、`jar/`、`sdk/`、`manifest.json`、`release-info.json`、`history/`，仅打包默认在 `release/packages/<releaseId>/`（`release.packOutDir` 默认 `<outDir>/packages`，正式发布清空 `release/` 时保留；`--pack-only` 不写版本/状态/current）。`release.artifacts[].to` 支持模板占位符 `{project}` `{repo}` `{module}` `{mode}` `{strategy}` `{releaseId}` `{version}`（`{version}` 仅 flat 正式发布）；`release.hooks.afterPack` / `afterRelease` 函数在产物落盘后、manifest 写入前执行，返回后重扫产物根并更新 manifest（project 策略重写 `SHA256SUMS`），失败 `HOOK_FAILED` 退出 1；详见 [user-guide](docs/user-guide.md) §5.11「自定义产物」。
+- **统一发布根与自定义产物**：正式发布与仅打包共用 `release/` 根——`release/` 下为 `web/`、`jar/`、`sdk/`、`manifest.json`、`release-info.json`、`history/`，仅打包默认在 `release/packages/<releaseId>/`（`release.packOutDir` 默认 `<outDir>/packages`，正式发布清空 `release/` 时保留；`--pack-only` 不写版本/状态/current）。`release.artifacts[].to` 支持模板占位符 `{project}` `{repo}` `{module}` `{mode}` `{strategy}` `{releaseId}` `{version}`（`{version}` 仅 flat 正式发布）；`release.hooks.afterPack` / `afterRelease` 函数在产物落盘后、manifest 写入前执行，返回后重扫产物根并更新 manifest（project 策略重写 `SHA256SUMS`），失败 `HOOK_FAILED` 退出 1；详见 [user-guide](docs/user-guide.md) §5.11「自定义产物」。
 - **多语言**：`vite-app`、`maven-module`、`node-lib`、`script` 四类适配器；`maven-module` 的 `dev` / `start` 默认 `mvn -B -DskipTests spring-boot:run`（单模块 Spring Boot），`build` 默认 `mvn -B -DskipTests package`，`install` 无默认（显示 `skipped`）。任务覆盖对象 `{ command, cwd, env, timeoutMs }` 的 `cwd` / `env` / `timeoutMs` 在 `runTask` 路径生效（`install`、`build`、`release` 构建、`stop` 的 `tasks.stop`、`start` 的启动前构建；超时 SIGTERM → 5s → SIGKILL）；`inputs` / `outputs` / `cache` / `retry` / `concurrencyGroup` 仅解析不生效。
 - **nginx 生成**：`orkit nginx` 按顶层 `nginx` 配置（`webRoot`、`listen`、`serverName`、`apiUpstream`、`apiPrefix`、`directProxyPrefixes`、`clientMaxBodySize`、`proxyReadTimeoutSeconds`、`websocketRoutes`）、`runtime.role` / `entryPrefix` / `webDir` 与 `release.layout` 生成同源部署 `server` 配置：基座与微应用静态站点（`versioned` 指向 `current`，`flat` 直指）、API 去前缀代理、直连前缀透传、WebSocket、静态资源长缓存；默认写 `deploy/nginx.conf`，`--stdout` 只预览。**只生成配置**：不同步服务器、不执行 `nginx -t` / reload、不部署。
 - **doctor**：只读体检配置、构建命令、工程目录、`.gitignore`、端口租约 / 实例、陈旧锁 / tmp 残留、归档（产物大小、sha256、`current` 软链；snapshot 按 manifest `projects[].current` 校验）。`--fix` / `--fix=L1` 清理陈旧端口租约 / 实例记录、陈旧锁与 tmp 残留；L2 / L3 未实现。退出码 0 健康 / 1 有问题 / 2 配置错误。
@@ -43,13 +34,13 @@
 
 本项目没有「把 TypeScript 编译成低版本 JavaScript」的构建步骤：`bin/orkit.mjs` 让 Node 直接剥离 TS 类型运行 `src/**/*.ts` 与 `.ts` 配置，并依赖 `fs.globSync`、`AbortSignal.timeout`、全局 `fetch` 等现代运行时能力；只有 `pnpm build:publish` 发布时才用 tsc 编译 `dist/`。TypeScript 语法本身不绑定 Node 14，但当前运行方式绑定现代 Node；若必须支持旧版 Node，需要额外引入 tsc / esbuild 产物与 glob / fetch 兼容层，会改变「无构建产物」的决策（D-001），当前未实现。仓库开发另需 pnpm 10.x（`packageManager: pnpm@10.28.2`）。
 
-## 安装与运行（npm 尚未发布；GitHub tarball 可用）
+## 安装与运行
 
-`0.3.0-beta.1` 还没发布到 npm；可以从 GitHub 预发布下载 tarball，或在仓内直接运行源码：
+npm 尚未发布；可通过 GitHub Release 的 tarball 安装，或在仓内直接运行源码：
 
 ```bash
-# 1) 从 GitHub Release 安装 tarball（无需 npm 发布）
-npm install -D https://github.com/qsyjlab/orkit/releases/download/v0.3.0-beta.1/orkit-0.3.0-beta.1.tgz
+# 1) 从 GitHub Releases 下载 orkit-<version>.tgz 后安装（无需 npm 发布）
+npm install -D ./orkit-<version>.tgz
 pnpm exec orkit --help
 # 2) 在 orkit 仓内直接用源码（改完即生效，无需构建）
 pnpm install
@@ -61,7 +52,7 @@ pnpm add -D "orkit@file:/path/to/orkit/packages/orkit/publish"
 pnpm exec orkit --help
 ```
 
-- 方式 1 的 tarball 由 `package.yml` 在推送 `v*` tag 时生成并附到 GitHub Release，包含 `dist/`、`bin/orkit.mjs`、`README.md`、`LICENSE`、`package.json`；校验和见 Release 的 `SHA256SUMS.txt`。npm 正式发布前推荐用这种方式安装；等实际发布到 npm **之后**才可用 `pnpm add -D orkit`。
+- 方式 1 的 tarball 由 `package.yml` 在推送 `v*` tag 时生成并附到 GitHub Release，包含 `dist/`、`bin/orkit.mjs`、`README.md`、`LICENSE`、`package.json`；校验和见 Release 的 `SHA256SUMS.txt`。Release 列表见 [github.com/qsyjlab/orkit/releases](https://github.com/qsyjlab/orkit/releases)；npm 正式发布前推荐用这种方式安装；等实际发布到 npm **之后**才可用 `pnpm add -D orkit`。
 - 方式 3 的 `file:` 必须指向 `packages/orkit/publish/`（由 `pnpm build:publish` 生成，`dist/` 与 `publish/` 均已 gitignore）。orkit 源码更新后需重新 `pnpm build:publish`，并在消费方 `pnpm install --force` 刷新链接。
 - 仓库内示例通过 pnpm workspace（`workspace:*`）引用 `packages/orkit`，`pnpm install` 后可直接 `pnpm orkit -C examples/...`。外部工作区不装包时，配置可直接 `export default { ... }`；`import { defineWorkspace } from 'orkit'` 只是可选的类型包装（恒等返回，不做运行期校验）。
 - 配置文件名优先级：`orkit.config.ts` > `.mjs` > `.js` > `.json`；从当前目录（或 `-C`）向上查找，命中所在目录即工作区根；同一目录多份会报错。
@@ -78,7 +69,7 @@ orkit/
 │   └── package.json                 # 版本 0.3.0-beta.1；exports "." 与 "./dev"
 ├── .github/workflows/               # ci.yml（测试）、package.yml（tarball / GitHub Release；tag 时按 NPM_TOKEN 条件发布 npm）
 ├── scripts/pack-tarball.mjs         # 从 publish/ 生成 dist-package/*.tgz 与 SHA256SUMS.txt
-├── examples/ · docs/                # 五类示例（micro-frontend、custom-modes、frameworks、single-repo、multi-repo）；手册、计划、ADR、实测、设计稿
+├── examples/ · docs/                # 五类示例（micro-frontend、custom-modes、frameworks、single-repo、multi-repo）；手册、计划、ADR 与设计稿
 └── pnpm-workspace.yaml · pnpm-lock.yaml · LICENSE   # workspace 定义、锁文件、MIT
 ```
 
@@ -87,7 +78,7 @@ orkit/
 以下以源码方式为例：`pnpm orkit -C <工作区>`（等价于 `node packages/orkit/bin/orkit.mjs -C <工作区>`，在 orkit 仓根先 `pnpm install`）。装成依赖后直接用 `orkit -C <工作区>`。
 
 ### (a) 单仓多语言 · `project` 策略（Vite + Maven/Spring）
-`orkit.config.ts`（取自 blog-platform 实跑 v1 配置，三个工程 `admin` / `web` / `server`；放在目标仓根）：
+`orkit.config.ts`（单仓三工程 v1 配置示例：`admin` / `web` / `server`；放在目标仓根）：
 
 ```ts
 export default {
@@ -121,10 +112,10 @@ export default {
 - `dev` / `start` 把预分配端口注入环境变量；前端 `vite.config.ts` 必须读取 `PORT`（例如 `...(process.env.PORT ? { port: Number(process.env.PORT), strictPort: true } : {})`）才会监听 orkit 分配的端口。
 
 ```bash
-pnpm orkit -C /path/to/blog-platform plan                 # 工程图与执行顺序（实际为 admin → server → web）
-pnpm orkit -C /path/to/blog-platform dev --project web --project admin
-pnpm orkit -C /path/to/blog-platform start --project web --project admin
-pnpm orkit -C /path/to/blog-platform release --mode=prod --allow-dirty   # 仅脏仓需要 --allow-dirty
+pnpm orkit -C /path/to/workspace plan                 # 工程图与执行顺序（实际为 admin → server → web）
+pnpm orkit -C /path/to/workspace dev --project web --project admin
+pnpm orkit -C /path/to/workspace start --project web --project admin
+pnpm orkit -C /path/to/workspace release --mode=prod --allow-dirty   # 仅脏仓需要 --allow-dirty
 ```
 
 ### (b) 微前端 · `snapshot` 发布 + nginx 生成
@@ -207,23 +198,20 @@ orkit doctor [--fix[=L1]] [--mode <name>]
 - 退出码：`0` 成功（含幂等跳过、noop）；`1` 执行失败（构建 / 发布 / 健康检查 / doctor 有问题）；`2` 用法或配置错误；`130` 取消（`dev` 的 Ctrl+C；`release` 交互选取消 / 清空确认 No，错误码 `RELEASE_CANCELLED`）。
 - **未实现 / 不生效**：任务缓存、`--affected`、`--since`、`cache gc`、`release gc`；`--concurrency`、`--no-cache` 仅告警；`--overwrite`、`--continue`（build）、`doctor --force` 无实际效果；`release.keep` 未生效；`init`、`logs`、`repo sync`、`deploy`、`rollback`、`config explain`、`doctor` L2 / L3。仅打包默认输出位于 `release/` 内，随 `release/` 被忽略。完整列表与语义见 [docs/user-guide.md](docs/user-guide.md) §9。
 
-## 发布与分发（GitHub tarball；npm 条件发布）
+## 发布与分发
 
-- **npm 尚未发布（按 `NPM_TOKEN` 自动判断）**：`0.3.0-beta.1` 尚未发布到 npm。推送 `v*` tag（或在 Actions 手动对 tag ref 运行 `package.yml`）时，`package.yml`（workflow 名 `Release package`）在创建 GitHub Release 之后检查仓库 Secret `NPM_TOKEN`：
+- **GitHub Release**：推送 `v*` tag（或手动运行 `Release package` 并选择 tag ref）时，`package.yml` 校验 tag 与包版本一致、构建并创建/更新 GitHub Release（`vX.Y.Z-beta.N` 自动标 prerelease），附 `orkit-<version>.tgz` 与 `SHA256SUMS.txt`。发布列表见 [Releases](https://github.com/qsyjlab/orkit/releases)；本地也可用 `pnpm pack:tarball` 生成同样的新版包。
+- **npm 条件发布**：npm 尚未发布。tag 发布时，`package.yml` 在 GitHub Release 之后检查仓库 Secret `NPM_TOKEN`：
   - 已配置且该版本尚未在 npm 上 → 自动执行 `npm publish ./packages/orkit/publish --access public`；版本已存在则跳过；
   - 未配置 → 明确跳过 npm 发布，只保留 GitHub Release tarball，工作流仍成功。
-  GitHub Actions 不能在触发层读取 Secret 是否存在，判断在发布步骤内通过环境变量完成；`provenance` 未配置，npm 页面展示未处理。
-- **配置 npm 发布**：在仓库 Settings → Secrets and variables → Actions 新建 `NPM_TOKEN`（对 `orkit` 有发布权限的 npm token；建议 automation token 以避免交互式 2FA）。配置后重跑/推送 `v*` tag 即自动发布；移除 Secret 即恢复为只发 tarball。
+  配置方式：仓库 Settings → Secrets and variables → Actions 新建 `NPM_TOKEN`（对 `orkit` 有发布权限；建议 automation token，避免交互式 2FA）。`provenance` 未配置。
 - **本地生成 tarball**：
   ```bash
-  pnpm pack:tarball     # build:publish 并生成 dist-package/orkit-0.3.0-beta.1.tgz 与 SHA256SUMS.txt
+  pnpm pack:tarball     # build:publish 并生成 dist-package/orkit-<version>.tgz 与 SHA256SUMS.txt
   pnpm publish:dry      # 等价于 npm publish ./packages/orkit/publish --dry-run --access public（不会发布）
   ```
-- **GitHub Actions**：`ci.yml` 在 push `main`/`feat/0.3.0` 与 PR 上以 Node 22.12 / 24 跑 install（`--frozen-lockfile`）→ typecheck → test → build:publish → 源码/产物自检 → tarball 布局检查；`package.yml` 在 push `main` 或手动触发时上传 `orkit-0.3.0-beta.1` artifact，推送 `v*` tag 时校验 tag 与包版本一致、创建 GitHub Release（含 `-beta` 的版本自动标 prerelease）并附 `.tgz` 与 `SHA256SUMS.txt`，随后按 `NPM_TOKEN` 条件发布 npm。**2026-12-30 实测**：CI Node 22.12.0 / 24.x 通过；`package.yml` 在 `main`（artifact）与 `v0.3.0-beta.1`（Release；未配置 `NPM_TOKEN` 时跳过 npm 发布）通过；Release 资产 [orkit-0.3.0-beta.1.tgz](https://github.com/qsyjlab/orkit/releases/download/v0.3.0-beta.1/orkit-0.3.0-beta.1.tgz) 下载后与本地构建字节一致，SHA-256 见 `SHA256SUMS.txt`。
-- **手动补跑**：本次会话中 push 未自动产生 GitHub Actions 运行记录（疑似 GitHub 后端 push 事件未投递；`actionlint` 校验通过、`workflow_dispatch` 正常），已通过 Actions 页面/API 指定 ref 手动触发完成验证。若后续 push/tag 未自动触发：在 Actions → **Release package** → **Run workflow**，ref 选 `main`（只产出 artifact）或选对应 tag（如 `v0.3.0-beta.1`，重生成/更新 Release 资产并按 `NPM_TOKEN` 判断是否发布 npm）；CI 选 `main`。
-- **发布清单**：`packages/orkit/package.json` 补齐 `repository` / `homepage` / `bugs` / `author`，并移除 pnpm 专有的 `publishConfig.directory`（发布仍用 `build:publish` 组装的 `packages/orkit/publish/`）；`publish/package.json` 由脚本复制这些字段。
-- 发版时的版本号：在真实终端下 `orkit release` 会列出各模块当前版本与 `patch/minor/major` 预览，选一个即自动改写版本文件并发布（不自动 commit）；非交互用 `--bump patch|minor|major`。只想拿产物、不需要版本号时用 `release --pack-only`（输出 `release/packages/<releaseId>/`，不写版本/状态）。
-- 已验证：本地 `pnpm pack:tarball` → `orkit-0.3.0-beta.1.tgz`（90 个文件，约 128 kB）；临时空项目安装后 `orkit --help`、`import('orkit')`、`import('orkit/dev')`、配置导入 `defineWorkspace` 与 `orkit micro plan` 可用；GitHub Release 资产校验一致。原 SHA-256 空仓库已归档为 `qsyjlab/orkit-sha256-backup`（仅含自动生成的 LICENSE；当前凭据无 `delete_repo` 权限，可在网页删除）。详见 [docs/release-0.3.0.md](docs/release-0.3.0.md) §9。
+- **CI**：`ci.yml` 在 push `main`/`feat/0.3.0` 与 PR 上以 Node 22.12 / 24 跑 install（`--frozen-lockfile`）→ typecheck → test → build:publish → 源码/产物自检 → tarball 布局检查；`package.yml` 在 push `main` 或手动触发时上传 Actions artifact，在 tag 时构建 Release 并按 `NPM_TOKEN` 条件发布 npm。若 push/tag 未自动触发 Actions，可在 Actions 页面选择工作流 **Run workflow**：CI 选 `main`；`Release package` 选 `main`（artifact）或对应 tag（Release + npm 条件发布）。
+- **版本号与发布流程**：`orkit release` 的真实 TTY 交互与 `--bump` 见 [命令速查](#命令速查) 与 [docs/user-guide.md](docs/user-guide.md) §5.11；发布流程与仓库配置详见 [docs/release-0.3.0.md](docs/release-0.3.0.md) §9 和 [docs/roadmap.md](docs/roadmap.md)。
 
 ## 示例
 
@@ -239,25 +227,21 @@ orkit doctor [--fix[=L1]] [--mode <name>]
 
 `examples/micro-frontend` 只声明 `tasks.dev`、`release.enabled: false`，用极简 Node 服务验证编排与端口注入，不含 qiankun 运行时；真实微前端的 `vite.config.ts` 用 `orkit/dev` 的 `devPort()` / `devService()` / `createDevProxies()`（见 [examples/micro-frontend/README.md](examples/micro-frontend/README.md)）。`custom-modes` 与 `micro-frontend` 可直接运行（如 `pnpm orkit -C examples/micro-frontend dev`），其余见 [examples/README.md](examples/README.md)。
 
-## 验证对象
-
-- **blog-platform**（单仓 Vite + Maven，工作区外）：已从旧 `orkit.config.mjs` 迁到 v1 `orkit.config.ts` + `versions.json`（三工程 `0.1.0`，旧配置已删除）；`build`、`dev`、`start` / `stop`（含 Spring jar 后台启停）、`release --mode=dev|prod`（`project` 策略，manifest `strategy: 'project'`）、`status`、`doctor` 均实测通过；旧配置与旧归档备份在 `/tmp/...`（临时目录，可能丢失，不在仓库内）。
-
 ## 文档索引
 
 | 文档 | 内容 |
 | --- | --- |
 | [docs/user-guide.md](docs/user-guide.md) | 使用手册（**权威**）：安装、命令参考、配置字段、场景、退出码与已知限制 |
-| [docs/roadmap.md](docs/roadmap.md) | 后续路线图与待办清单（**本地开发优先**，2026-12-30 重排） |
+| [docs/roadmap.md](docs/roadmap.md) | 后续路线图与待办清单（**本地开发优先**） |
 | [docs/release-0.3.0.md](docs/release-0.3.0.md) | 0.3.0 范围、工作包进度、已确认决策、发布门槛与后置项 |
-| [docs/requirements-baseline.md](docs/requirements-baseline.md) | 需求基线与 P0 验收基线（含各工作包与实测记录） |
+| [docs/requirements-baseline.md](docs/requirements-baseline.md) | 需求基线与 P0 验收基线 |
 | [docs/decisions.md](docs/decisions.md) | 架构决策台账（ADR） |
 | [docs/workspace-config-schema.md](docs/workspace-config-schema.md) | 工作区清单与工程模型字段、校验规则、示例与迁移 |
 | [docs/lifecycle-commands.md](docs/lifecycle-commands.md) | 生命周期命令契约、状态流转、manifest 与退出码 |
 | [docs/modes.md](docs/modes.md) | 模式与自定义模式：命名、命令解析、归档目录与状态隔离 |
 | [docs/design.md](docs/design.md) | 定位、边界、两种形态、A / B 两层、领域模型与阶段计划（长期设计） |
 | [docs/task-graph-and-cache.md](docs/task-graph-and-cache.md) | Phase 1 任务图 / 缓存 / affected 设计稿（**未实现**，仅设计参考） |
-| [CHANGELOG.md](CHANGELOG.md) | `0.3.0-beta.1`（Unreleased）相对 `0.2.x` 的变更记录 |
+| [CHANGELOG.md](CHANGELOG.md) | 版本变更记录 |
 
 ## 已知限制 / 未实现
 
@@ -270,19 +254,19 @@ orkit doctor [--fix[=L1]] [--mode <name>]
 - **dev / start 常驻进程不读任务级 `cwd` / `env` / `timeoutMs`**（`command` 仍生效）：固定工程根 cwd，由启动流程注入 `PORT` / `ORKIT_SERVICES` 等；`inputs` / `outputs` / `cache` / `retry` / `concurrencyGroup` 仅解析不生效；`profiles`、`defaults.env`、`toolchain`、`policy`、`tags`、`env.secrets`、`healthPolicy.retries`、`release.keep` 等字段也未生效（`toolchain` 仅入 manifest 哈希）。
 - **maven-module、平台与多仓**：`dev` / `start` 默认 `spring-boot:run` 只适合单模块 Spring Boot，多模块聚合需用 `tasks.start` 覆盖（如 `java -jar`）；只配 `tasks.start` 时 `dev` 仍走默认 `spring-boot:run`（要改 dev 启动命令需 `tasks.dev`）；`install` 无默认（`skipped`，依赖由 build 触发下载）。Windows 未支持；多仓仅模板级验证（无 clone / sync，`managed: true` 只跳过目录存在性检查）；`multi-repo` 模板的 `versions.json` 键待修（见示例表）。
 - **`stop` 的身份校验**：依赖 `ps` 采样的 `lstart` / `command`；`ps` 不可用的受限环境降级为仅按 pid 存活判定；`--force` 跳过身份校验且不执行 `tasks.stop`；端口归属未单独校验；正在 `dev` 会话中的实例 `stop` 报 `skipped`、`start` 报 `already-running`（`--force` 也不抢占）。
-- **发布 / 部署侧**：`orkit nginx` 只生成配置，不同步服务器、不 `nginx -t` / reload、不部署；blog-platform 未重跑 `install`、未单独跑 `restart`。
+- **发布 / 部署侧**：`orkit nginx` 只生成配置，不同步服务器、不 `nginx -t` / reload、不部署；`deploy` / `rollback` 尚未实现。
 
-> 上述限制按当前版本记录；下一步优先级与排期见 [docs/roadmap.md](docs/roadmap.md)（M1 本地开发可靠性 → M2 快循环 → M3 接入与平台 → M4/M5 运维与生态）。
+> 后续优先级与排期见 [docs/roadmap.md](docs/roadmap.md)。
 
 ## 贡献 / 本地开发
 
 ```bash
 pnpm install          # 安装 workspace 依赖（示例通过 workspace:* 链接 packages/orkit）
-pnpm test             # node --test --experimental-strip-types --disable-warning=ExperimentalWarning test/*.test.ts；当前 105/105
+pnpm test             # node --test --experimental-strip-types --disable-warning=ExperimentalWarning test/*.test.ts
 pnpm typecheck        # tsc --noEmit（packages/orkit）
 pnpm build:publish    # 仅在需要发布产物 / 给 file: 消费者使用时：tsc → dist/ 并组装 publish/
 pnpm pack:tarball     # 构建 publish/ 并生成 dist-package/orkit-0.3.0-beta.1.tgz + SHA256SUMS.txt
 ```
 
 - 改源码后：仓内与示例直接生效（无构建步骤）；**给使用 `file:` 依赖的消费者用时**，需在 orkit 仓根 `pnpm build:publish` 重建 `publish/`（`dist/` 与更新后的 `README.md` 等），再到消费方 `pnpm install --force` 刷新链接。
-- 文档约定：`docs/user-guide.md` 是使用手册的权威来源；行为变化先改手册与相关设计 / ADR，再同步本 README 与 [CHANGELOG.md](CHANGELOG.md)。[docs/task-graph-and-cache.md](docs/task-graph-and-cache.md) 保留为 Phase 1 设计稿，不代表已交付能力；npm 尚未发布，CHANGELOG 保持 `Unreleased`，不编造 npm 发布日期或链接；`v0.3.0-beta.1` tag 用于 GitHub Release（并可触发条件 npm 发布）。公开仓库历史已于 2026-12-30 整理为干净的发布历史，文中早期 commit 短哈希仅为开发期记录。许可证：[MIT](LICENSE)。
+- 文档约定：`docs/user-guide.md` 是使用手册的权威来源；行为变化先改手册与相关设计 / ADR，再同步本 README 与 [CHANGELOG.md](CHANGELOG.md)。[docs/task-graph-and-cache.md](docs/task-graph-and-cache.md) 保留为 Phase 1 设计稿，不代表已交付能力；后续计划见 [docs/roadmap.md](docs/roadmap.md)。许可证：[MIT](LICENSE)。
